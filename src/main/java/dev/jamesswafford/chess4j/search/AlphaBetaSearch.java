@@ -316,9 +316,9 @@ public class AlphaBetaSearch implements Search {
                 if (move.captured()==null && move.promotion()==null) {
                     killerMovesStore.addKiller(ply, move);
                     historyStore.addCutoff(board.getPlayerToMove(), move, depth);
-                    //for (Move quietMove : quietMovesSearched) {
-                    //    historyStore.addFailure(board.getPlayerToMove(), quietMove, depth);
-                    //}
+                    for (Move quietMove : quietMovesSearched) {
+                        historyStore.addFailure(board.getPlayerToMove(), quietMove, depth);
+                    }
                 }
                 return val;
             }
