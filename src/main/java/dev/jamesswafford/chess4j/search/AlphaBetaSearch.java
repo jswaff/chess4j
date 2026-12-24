@@ -138,7 +138,7 @@ public class AlphaBetaSearch implements Search {
 
         // base case
         if (depth == 0) {
-            return quiescenceSearch(board, undos, alpha, beta, 0, opts);
+            return quiescenceSearch(board, undos, alpha, beta, opts);
         }
 
         // this is an interior node
@@ -351,7 +351,7 @@ public class AlphaBetaSearch implements Search {
         return alpha;
     }
 
-    private int quiescenceSearch(Board board, List<Undo> undos, int alpha, int beta, int qply, SearchOptions opts) {
+    private int quiescenceSearch(Board board, List<Undo> undos, int alpha, int beta, SearchOptions opts) {
 
         assert(alpha < beta);
 
@@ -396,7 +396,7 @@ public class AlphaBetaSearch implements Search {
                 continue;
             }
 
-            int val = -quiescenceSearch(board, undos, -beta, -alpha, qply+1, opts);
+            int val = -quiescenceSearch(board, undos, -beta, -alpha, opts);
             board.undoMove(undos.removeLast());
 
             // if the search was stopped just unwind back up
