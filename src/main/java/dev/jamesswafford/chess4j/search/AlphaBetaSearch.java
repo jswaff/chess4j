@@ -46,6 +46,8 @@ public class AlphaBetaSearch implements Search {
     private MoveGenerator moveGenerator;
     @Setter
     private KillerMovesStore killerMovesStore;
+    @Setter
+    private HistoryStore historyStore;
 
     public AlphaBetaSearch() {
         this.pv = new ArrayList<>();
@@ -56,6 +58,7 @@ public class AlphaBetaSearch implements Search {
         this.evaluator = new Eval();
         this.moveGenerator = new MagicBitboardMoveGenerator();
         this.killerMovesStore = KillerMoves.getInstance();
+        this.historyStore = History.getInstance();
     }
 
     public List<Move> getPv() { return Collections.unmodifiableList(pv); }
@@ -64,6 +67,7 @@ public class AlphaBetaSearch implements Search {
     public void initialize() {
         lastPv.clear();
         searchStats.initialize();
+        historyStore.clear();
     }
 
     @Override
@@ -219,8 +223,14 @@ public class AlphaBetaSearch implements Search {
         Move pvMove = first && lastPv.size() > ply ? lastPv.get(ply) : null;
         Move hashMove = tte == null ? null : tte.getMove();
         MoveOrderer moveOrderer = new MoveOrderer(board, moveGenerator,
-                pvMove, hashMove, killerMovesStore.getKiller1(ply), killerMovesStore.getKiller2(ply),
+                pvMove, hashMove, killerMovesStore.getKiller1(ply), killerMovesStore.getKiller2(ply), historyStore,
                 true, true);
+
+        // quiet moves searched so far that didn't cause a cutoff, to be penalized in the history table if a later
+        // quiet move does
+        List<Move> quietMovesSearched = new ArrayList<>();
+        boolean canFutilityPrune = !inCheck && depth < 3 && beta < (CHECKMATE - 500);
+        int material = canFutilityPrune ? Eval.eval(Globals.getEvalWeights(), board, true, false) : 0;
 
         Move bestMove = null;
         Move move;
@@ -228,11 +238,10 @@ public class AlphaBetaSearch implements Search {
             assert(BoardUtils.isPseudoLegalMove(board, move));
 
             // futility pruning.  if the move appears unlikely to help, just skip it.
-            if (numMovesSearched > 0 && !inCheck && depth < 3 && alpha > (-CHECKMATE + 500) && beta < (CHECKMATE - 500) &&
+            if (numMovesSearched > 0 && canFutilityPrune && alpha > (-CHECKMATE + 500) &&
                     move.promotion()==null && !move.equals(killerMovesStore.getKiller1(ply)) &&
                     !move.equals(killerMovesStore.getKiller2(ply)))
             {
-                int material = Eval.eval(Globals.getEvalWeights(), board, true, false);
                 int materialGain = move.captured()==null ? 0 : SEE.seePieceVal(move.captured());
                 int futilityMargin = depth==1 ? (SEE.PAWN_VAL * 2) : SEE.ROOK_VAL;
                 if (material + materialGain + futilityMargin <= alpha) {
@@ -302,8 +311,15 @@ public class AlphaBetaSearch implements Search {
                 TTHolder.getInstance().getHashTable().store(board, LOWER_BOUND, beta, depth, move);
                 if (move.captured()==null && move.promotion()==null) {
                     killerMovesStore.addKiller(ply, move);
+                    historyStore.addCutoff(board.getPlayerToMove(), move, depth);
+                    for (Move quietMove : quietMovesSearched) {
+                        historyStore.addFailure(board.getPlayerToMove(), quietMove, depth);
+                    }
                 }
                 return val;
+            }
+            if (move.captured()==null && move.promotion()==null) {
+                quietMovesSearched.add(move);
             }
             if (val > alpha) {
                 alpha = val;
