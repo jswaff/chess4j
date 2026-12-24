@@ -33,10 +33,6 @@ public class AlphaBetaSearch implements Search {
         NativeLibraryLoader.init();
     }
 
-    // the quiescence search is limited to (root depth * factor) plies, but never fewer than this many, so that
-    // even the shallowest iterations can resolve a capture and its recapture.
-    private static final int MIN_QUIESCENCE_DEPTH = 2;
-
     private final List<Move> pv;
     private final List<Move> lastPv;
     @Getter
@@ -378,13 +374,6 @@ public class AlphaBetaSearch implements Search {
             // our static evaluation will serve as the lower bound
             alpha = standPat;
         }
-
-        // long capture sequences are rare, and playing them out to the bitter end is disproportionately expensive
-        // in the shallow iterations, so the quiescence search is bounded relative to the depth of the search being
-        // performed.  Once the limit is reached the static evaluation stands in for the remaining captures.
-        //if (qply >= maxQuiescenceDepth) {
-        //    return alpha;
-        //}
 
         MoveOrderer moveOrderer = new MoveOrderer(board, moveGenerator,
                 null, null, null, null, false, false);
