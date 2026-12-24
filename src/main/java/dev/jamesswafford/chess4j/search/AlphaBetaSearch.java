@@ -50,9 +50,8 @@ public class AlphaBetaSearch implements Search {
     private MoveGenerator moveGenerator;
     @Setter
     private KillerMovesStore killerMovesStore;
-
-    // the ply limit for the quiescence search, derived from the depth of the search in progress
-    private int maxQuiescenceDepth;
+    @Setter
+    private HistoryStore historyStore;
 
     public AlphaBetaSearch() {
         this.pv = new ArrayList<>();
@@ -63,6 +62,7 @@ public class AlphaBetaSearch implements Search {
         this.evaluator = new Eval();
         this.moveGenerator = new MagicBitboardMoveGenerator();
         this.killerMovesStore = KillerMoves.getInstance();
+        this.historyStore = History.getInstance();
     }
 
     public List<Move> getPv() { return Collections.unmodifiableList(pv); }
@@ -71,6 +71,7 @@ public class AlphaBetaSearch implements Search {
     public void initialize() {
         lastPv.clear();
         searchStats.initialize();
+        historyStore.clear();
     }
 
     @Override
@@ -86,7 +87,6 @@ public class AlphaBetaSearch implements Search {
     @Override
     public int search(Board board, List<Undo> undos, SearchParameters searchParameters, SearchOptions opts) {
         killerMovesStore.clear();
-        maxQuiescenceDepth = Math.max(MIN_QUIESCENCE_DEPTH, searchParameters.getDepth());
         boolean inCheck = BoardUtils.isPlayerInCheck(board);
         int score = search(board, undos, pv, true, 0, searchParameters.getDepth(),
                 searchParameters.getAlpha(), searchParameters.getBeta(), inCheck, false, opts);
@@ -227,9 +227,12 @@ public class AlphaBetaSearch implements Search {
         Move pvMove = first && lastPv.size() > ply ? lastPv.get(ply) : null;
         Move hashMove = tte == null ? null : tte.getMove();
         MoveOrderer moveOrderer = new MoveOrderer(board, moveGenerator,
-                pvMove, hashMove, killerMovesStore.getKiller1(ply), killerMovesStore.getKiller2(ply),
+                pvMove, hashMove, killerMovesStore.getKiller1(ply), killerMovesStore.getKiller2(ply), historyStore,
                 true, true);
 
+        // quiet moves searched so far that didn't cause a cutoff, to be penalized in the history table if a later
+        // quiet move does
+        List<Move> quietMovesSearched = new ArrayList<>();
         boolean canFutilityPrune = !inCheck && depth < 3 && beta < (CHECKMATE - 500);
         int material = canFutilityPrune ? Eval.eval(Globals.getEvalWeights(), board, true, false) : 0;
 
@@ -312,8 +315,15 @@ public class AlphaBetaSearch implements Search {
                 TTHolder.getInstance().getHashTable().store(board, LOWER_BOUND, beta, depth, move);
                 if (move.captured()==null && move.promotion()==null) {
                     killerMovesStore.addKiller(ply, move);
+                    historyStore.addCutoff(board.getPlayerToMove(), move, depth);
+                    for (Move quietMove : quietMovesSearched) {
+                        historyStore.addFailure(board.getPlayerToMove(), quietMove, depth);
+                    }
                 }
                 return val;
+            }
+            if (move.captured()==null && move.promotion()==null) {
+                quietMovesSearched.add(move);
             }
             if (val > alpha) {
                 alpha = val;
