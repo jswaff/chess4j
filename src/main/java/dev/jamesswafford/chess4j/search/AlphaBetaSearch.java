@@ -67,6 +67,7 @@ public class AlphaBetaSearch implements Search {
     public void initialize() {
         lastPv.clear();
         searchStats.initialize();
+        killerMovesStore.clear();
         historyStore.clear();
     }
 
@@ -82,7 +83,6 @@ public class AlphaBetaSearch implements Search {
 
     @Override
     public int search(Board board, List<Undo> undos, SearchParameters searchParameters, SearchOptions opts) {
-        killerMovesStore.clear();
         boolean inCheck = BoardUtils.isPlayerInCheck(board);
         int score = search(board, undos, pv, true, 0, searchParameters.getDepth(),
                 searchParameters.getAlpha(), searchParameters.getBeta(), inCheck, false, opts);
@@ -143,6 +143,9 @@ public class AlphaBetaSearch implements Search {
 
         // this is an interior node
         searchStats.nodes++;
+
+        // clear the grandchildren's killers so they don't inherit killers from an unrelated subtree
+        killerMovesStore.clear(ply + 2);
 
         // probe the hash table
         TranspositionTableEntry tte = TTHolder.getInstance().getHashTable().probe(board);

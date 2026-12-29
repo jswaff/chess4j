@@ -39,6 +39,13 @@ public class KillerMoves implements KillerMovesStore {
         }
     }
 
+    public void clear(int ply) {
+        if (ply < NUM_ENTRIES) {
+            killer1[ply] = null;
+            killer2[ply] = null;
+        }
+    }
+
     public Move getKiller1(int ply) {
         return killer1[ply];
     }
