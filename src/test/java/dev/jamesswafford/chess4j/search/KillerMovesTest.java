@@ -21,6 +21,26 @@ public class KillerMovesTest {
     }
 
     @Test
+    public void testClearPly() {
+        KillerMoves.getInstance().clear();
+        Move m = new Move(WHITE_PAWN, E2, E4);
+        Move m2 = new Move(WHITE_PAWN, E2, E3);
+        KillerMoves.getInstance().addKiller(5, m);
+        KillerMoves.getInstance().addKiller(5, m2);
+        KillerMoves.getInstance().addKiller(6, m);
+
+        KillerMoves.getInstance().clear(5);
+        assertNull(KillerMoves.getInstance().getKiller1(5));
+        assertNull(KillerMoves.getInstance().getKiller2(5));
+
+        // other plies are untouched
+        assertEquals(m, KillerMoves.getInstance().getKiller1(6));
+
+        // out of range plies are ignored
+        KillerMoves.getInstance().clear(100000);
+    }
+
+    @Test
     public void testAddAndRetrieve() {
         Move m = new Move(WHITE_PAWN, E2, E4);
         KillerMoves.getInstance().addKiller(14, m);

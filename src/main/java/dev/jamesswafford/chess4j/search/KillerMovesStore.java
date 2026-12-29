@@ -8,6 +8,8 @@ public interface KillerMovesStore {
 
     void clear();
 
+    void clear(int ply);
+
     Move getKiller1(int ply);
 
     Move getKiller2(int ply);
