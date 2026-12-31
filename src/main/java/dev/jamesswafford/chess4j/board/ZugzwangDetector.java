@@ -15,15 +15,19 @@ public class ZugzwangDetector {
 
     public static boolean isZugzwang(Board board) {
 
-        int numWhite = board.getNumPieces(Queen.WHITE_QUEEN) + board.getNumPieces(Rook.WHITE_ROOK)
-                + board.getNumPieces(Knight.WHITE_KNIGHT) + board.getNumPieces(Bishop.WHITE_BISHOP);
-        int numBlack = board.getNumPieces(Queen.BLACK_QUEEN) + board.getNumPieces(Rook.BLACK_ROOK)
-                + board.getNumPieces(Knight.BLACK_KNIGHT) + board.getNumPieces(Bishop.BLACK_BISHOP);
+        if (board.getPlayerToMove()==Color.WHITE) {
+            int numWhite = board.getNumPieces(Queen.WHITE_QUEEN) + board.getNumPieces(Rook.WHITE_ROOK)
+                    + board.getNumPieces(Knight.WHITE_KNIGHT) + board.getNumPieces(Bishop.WHITE_BISHOP);
+            assert(numWhite == BoardUtils.countNonPawns(board, Color.WHITE));
 
-        assert(numWhite == BoardUtils.countNonPawns(board, Color.WHITE));
-        assert(numBlack == BoardUtils.countNonPawns(board, Color.BLACK));
+            return numWhite==0;
+        } else {
+            int numBlack = board.getNumPieces(Queen.BLACK_QUEEN) + board.getNumPieces(Rook.BLACK_ROOK)
+                    + board.getNumPieces(Knight.BLACK_KNIGHT) + board.getNumPieces(Bishop.BLACK_BISHOP);
+            assert(numBlack == BoardUtils.countNonPawns(board, Color.BLACK));
 
-        return (numWhite==0 || numBlack==0);
+            return numBlack==0;
+        }
     }
 
 }

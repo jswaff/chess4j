@@ -33,7 +33,7 @@ public class ZugzwangDetectorTest {
     public void whitePawnBlackKnight() {
         Board board = new Board("7k/8/8/n7/P7/8/8/7K b - - ");
 
-        assertTrue(isZugzwang(board));
+        assertFalse(isZugzwang(board));
     }
 
     @Test
