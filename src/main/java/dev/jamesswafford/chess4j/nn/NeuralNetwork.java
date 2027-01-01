@@ -80,11 +80,14 @@ public class NeuralNetwork {
 
     public int eval(Board board) {
 
-        // set layer 1 features from accumulators
+        // set layer 1 features from accumulators.  the player to move always goes first, so the network knows whose
+        // turn it is.
+        int us = board.getPlayerToMove().isWhite() ? 0 : 1;
+        int them = 1 - us;
         int[] L1 = new int[NN_SIZE_L1 * 2];
         for (int o=0;o<NN_SIZE_L1;o++) {
-            L1[o] = clamp(board.getNnueAccumulators().get(0, o));
-            L1[NN_SIZE_L1 + o] = clamp(board.getNnueAccumulators().get(1, o));
+            L1[o] = clamp(board.getNnueAccumulators().get(us, o));
+            L1[NN_SIZE_L1 + o] = clamp(board.getNnueAccumulators().get(them, o));
         }
 
         // calculate layer 2
@@ -109,13 +112,10 @@ public class NeuralNetwork {
 //            L2[i] = sum32.reduceLanes(VectorOperators.ADD) + B1[i];
 //        }
 
-        // translate into scores
-        float wscore = ((float)L2[0]) / (SCALE * SCALE) * 100; // to centipawns
+        // translate into a score, from the perspective of the player to move
+        float score = ((float)L2[0]) / (SCALE * SCALE) * 100; // to centipawns
         float wr = ((float)L2[1]) / (SCALE * SCALE) * 1000;
-        int y_hat = my_round((0.5F * wscore) + (0.5F * wr));
-
-        // return for player on move
-        int retval = board.getPlayerToMove().isWhite() ? y_hat : -y_hat;
+        int retval = my_round((0.5F * score) + (0.5F * wr));
 
         assert(verifyNativeEvalIsEqual(retval, board));
 
