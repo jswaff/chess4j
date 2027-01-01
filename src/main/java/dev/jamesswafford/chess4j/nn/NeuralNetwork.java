@@ -90,10 +90,11 @@ public class NeuralNetwork {
             L1[NN_SIZE_L1 + o] = clamp(board.getNnueAccumulators().get(them, o));
         }
 
-        // calculate layer 2
+        // calculate layer 2.  inputs and weights are both scaled by SCALE, so their products are scaled by SCALE * SCALE.
+        // the biases are only scaled by SCALE, so they must be scaled again to match.
         int[] L2 = new int[NN_SIZE_L2];
         for (int i=0;i<NN_SIZE_L2;i++) {
-            int sum = B1[i];
+            int sum = B1[i] * SCALE;
             for (int j=0;j<(NN_SIZE_L1*2);j++) {
                 sum += W1[i * (NN_SIZE_L1*2) + j] * L1[j];
             }
@@ -109,7 +110,7 @@ public class NeuralNetwork {
 //                IntVector dot = inp.mul(wei);
 //                sum32 = sum32.add(dot);
 //            }
-//            L2[i] = sum32.reduceLanes(VectorOperators.ADD) + B1[i];
+//            L2[i] = sum32.reduceLanes(VectorOperators.ADD) + B1[i] * SCALE;
 //        }
 
         // translate into a score, from the perspective of the player to move
